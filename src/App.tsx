@@ -1,28 +1,30 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import StudentLayout from "./Layouts/StudentLayout";
+import TeacherLayout from "./Layouts/TeacherLayout";
 
 import StudentDashboard from "./pages/Dashboard/StudentDashboard/StudentDashboard";
+import TeacherDashboard from "./pages/Dashboard/TeacherDashboard/TeacherDashboard";
 
-
-function App() {
+const App: React.FC = () => {
   return (
     <Routes>
-      <Route path="/" element={<StudentLayout />}>
-        <Route
-          index
-          element={<Navigate to="/StudentDashboard" replace />}
-        />
 
-        <Route
-          path="StudentDashboard"
-          element={<StudentDashboard />}
-        />
+      {/* default */}
+      <Route path="/" element={<Navigate to="/student/dashboard" replace />} />
 
-      
+      {/* STUDENT ROUTES */}
+      <Route path="/student" element={<StudentLayout />}>
+        <Route path="dashboard" element={<StudentDashboard />} />
       </Route>
+
+      {/* TEACHER ROUTES */}
+      <Route path="/teacher" element={<TeacherLayout />}>
+        <Route path="dashboard" element={<TeacherDashboard />} />
+      </Route>
+
     </Routes>
   );
-}
+};
 
 export default App;
