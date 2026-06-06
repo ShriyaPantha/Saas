@@ -14,7 +14,7 @@ import {
 import hero from "../../../assets/hero.png";
 
 const menuItems = [
-  { name: "Dashboard", path: "/teacher", icon: <FaHome /> },
+  // { name: "Dashboard", path: "/teacher", icon: <FaHome /> },
   { name: "Attendance", path: "/teacher/attendance", icon: <FaClipboardCheck /> },
   { name: "Assignments", path: "/teacher/assignments", icon: <FaBook /> },
   { name: "Students", path: "/teacher/students", icon: <FaUsers /> },

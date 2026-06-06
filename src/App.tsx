@@ -1,29 +1,54 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+// src/App.tsx
 
-import StudentLayout from "./Layouts/StudentLayout";
+import {  Routes, Route, Navigate } from "react-router-dom";
+import { DataStoreProvider } from "./pages/Dashboard/TeacherDashboard/DataStore";
+// import { Layout } from "lucide-react";
+// import TeacherLayout from "./layouts/TeacherLayout
+import TeacherDashboard from "./pages/Dashboard/TeacherDashboard/Profile";
+import Students from "./pages/Dashboard/TeacherDashboard/Student";
+import Attendance from "./pages/Dashboard/TeacherDashboard/Attendance";
+import ClassAttendance from "./pages/Dashboard/TeacherDashboard/ClassAttendance";
+import Assignments from "./pages/Dashboard/TeacherDashboard/Assignments";
+import Salary from "./pages/Dashboard/TeacherDashboard/Salary";
+import ClassStudentList from "./pages/Dashboard/TeacherDashboard/ClassStudentslist";
 import TeacherLayout from "./Layouts/TeacherLayout";
+// import { DataStoreProvider } from "./context/dataStore";
+// import Layout from "./components/Layout";
 
-import StudentDashboard from "./pages/Dashboard/StudentDashboard/StudentDashboard";
-import TeacherDashboard from "./pages/Dashboard/TeacherDashboard/TeacherDashboard";
+// import TeacherDashboard from "./pages/teacher/TeacherDashboard";
+// import Students         from "./pages/teacher/Students";
+// import ClassStudentList from "./pages/teacher/ClassStudentList";
+// import Attendance       from "./pages/teacher/Attendance";
+// import ClassAttendance  from "./pages/teacher/ClassAttendance";
+// import Assignments      from "./pages/teacher/Assignments";
+// import Salary           from "./pages/teacher/Salary";
 
-const App: React.FC = () => {
+const App = () => {
   return (
-    <Routes>
+    <DataStoreProvider>
+      {/* <BrowserRouter> */}
+        <Routes>
 
-      {/* default */}
-      <Route path="/" element={<Navigate to="/student/dashboard" replace />} />
+          {/* Redirect root → dashboard */}
+          <Route path="/" element={<Navigate to="/teacher/dashboard" replace />} />
 
-      {/* STUDENT ROUTES */}
-      <Route path="/student" element={<StudentLayout />}>
-        <Route path="dashboard" element={<StudentDashboard />} />
-      </Route>
+          {/* All teacher pages share the Layout (sidebar + navbar) */}
+          <Route path="/teacher" element={<TeacherLayout />}>
+            <Route path="dashboard"              element={<TeacherDashboard />} />
+            <Route path="students"               element={<Students />} />
+            <Route path="students/:classId"      element={<ClassStudentList />} />
+            <Route path="attendance"             element={<Attendance />} />
+            <Route path="attendance/:classId"    element={<ClassAttendance />} />
+            <Route path="assignments"            element={<Assignments />} />
+            <Route path="salary"                 element={<Salary />} />
+          </Route>
 
-      {/* TEACHER ROUTES */}
-      <Route path="/teacher" element={<TeacherLayout />}>
-        <Route path="dashboard" element={<TeacherDashboard />} />
-      </Route>
+          {/* Catch-all */}
+          <Route path="*" element={<Navigate to="/teacher/dashboard" replace />} />
 
-    </Routes>
+        </Routes>
+      {/* </BrowserRouter> */}
+    </DataStoreProvider>
   );
 };
 
