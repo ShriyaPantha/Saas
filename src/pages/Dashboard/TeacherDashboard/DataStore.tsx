@@ -1,144 +1,107 @@
-// src/context/dataStore.tsx
+import React, { createContext, useContext, useState, ReactNode } from "react";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
-
-// ─── TYPES ───────────────────────────────────────────────────────────────────
-
-export type Student = {
-  id: number;
-  roll: number;
-  name: string;
-  classId: string;
-  status: "Present" | "Absent" | "Leave";
-};
-
-export type ClassInfo = {
-  id: string;
-  className: string;
-  students: number;
-  attendance: string;
-  section: string;
-};
-
-export type Assignment = {
+// --- Interfaces ---
+export interface Assignment {
   id: number;
   title: string;
-  className: string;
   subject: string;
-  description: string;
-  deadline: string;
-  status: "Active" | "Completed";
-};
+  batch: string;
+  due: string;
+  submissions: number;
+  total: number;
+  status: "Active" | "Graded" | "Draft";
+  type: string;
+}
 
-// ─── INITIAL DATA ─────────────────────────────────────────────────────────────
+export interface Submission {
+  id: number;
+  student: string;
+  roll: string;
+  assignment: string;
+  submitted: string;
+  grade: string | null;
+  status: "Submitted" | "Graded" | "Late";
+}
 
-const initialClasses: ClassInfo[] = [
-  { id: "10A",    className: "Grade 10A",           students: 32, attendance: "94%", section: "A" },
-  { id: "10B",    className: "Grade 10B",           students: 28, attendance: "91%", section: "B" },
-  { id: "11SCI",  className: "Grade 11 Science",    students: 35, attendance: "96%", section: "Science" },
-  { id: "12MGT",  className: "Grade 12 Management", students: 30, attendance: "88%", section: "Management" },
-];
 
-const initialStudents: Student[] = [
-  { id: 1, roll: 1, name: "Ram Sharma",    classId: "10A",   status: "Present" },
-  { id: 2, roll: 2, name: "Sita Karki",    classId: "10A",   status: "Present" },
-  { id: 3, roll: 3, name: "Hari Thapa",    classId: "10A",   status: "Absent"  },
-  { id: 4, roll: 1, name: "Anita Rai",     classId: "10B",   status: "Present" },
-  { id: 5, roll: 2, name: "Bikash Magar",  classId: "10B",   status: "Present" },
-  { id: 6, roll: 1, name: "Priya Shrestha",classId: "11SCI", status: "Present" },
-  { id: 7, roll: 2, name: "Sunil Tamang",  classId: "11SCI", status: "Leave"   },
-  { id: 8, roll: 1, name: "Nisha Gurung",  classId: "12MGT", status: "Present" },
-];
 
-const initialAssignments: Assignment[] = [];
+export interface ClassSchedule {
+  id: number;
+  subject: string;
+  batch: string;
+  room: string;
+  time: string;
+  status: "done" | "ongoing" | "upcoming";
+}
 
-// ─── CONTEXT TYPE ─────────────────────────────────────────────────────────────
-
-type DataStoreContextType = {
-  classes: ClassInfo[];
-  students: Student[];
-  assignments: Assignment[];
-
-  // Students
-  addStudent: (student: Omit<Student, "id" | "roll">) => void;
-  deleteStudent: (id: number) => void;
-  updateAttendance: (id: number, status: Student["status"]) => void;
-
-  // Assignments
-  addAssignment: (assignment: Omit<Assignment, "id" | "status">) => void;
-  deleteAssignment: (id: number) => void;
-
-  // Derived helpers
+interface DataStoreContextType {
   totalStudents: number;
-  getStudentsByClass: (classId: string) => Student[];
-};
+  assignments: Assignment[];
+  submissions: Submission[];
+  students: Student[];
+  classes: ClassSchedule[];
+  ungradedCount: number;
+  updateAttendance: (studentId: number, status: "Present" | "Absent" | "Late" | "Leave") => void;
+  addAssignment: (assignment: Omit<Assignment, "id" | "submissions" | "total" | "status">) => void;
+}
 
-// ─── CONTEXT ──────────────────────────────────────────────────────────────────
-
-const DataStoreContext = createContext<DataStoreContextType | null>(null);
+const DataStoreContext = createContext<DataStoreContextType | undefined>(undefined);
 
 export const DataStoreProvider = ({ children }: { children: ReactNode }) => {
-  const [classes]                   = useState<ClassInfo[]>(initialClasses);
-  const [students, setStudents]     = useState<Student[]>(initialStudents);
-  const [assignments, setAssignments] = useState<Assignment[]>(initialAssignments);
+  const [assignments, setAssignments] = useState<Assignment[]>([
+    { id: 1, title: "DBMS Mid-Term Assignment", subject: "DBMS", batch: "CSIT 3rd Sem", due: "Jun 10, 2026", submissions: 18, total: 22, status: "Active", type: "Assignment" },
+    { id: 2, title: "Data Structures Lab Report", subject: "Data Structures", batch: "BCA 3rd Sem", due: "Jun 12, 2026", submissions: 12, total: 20, status: "Active", type: "Lab Report" },
+  ]);
 
-  // ── Student actions ────────────────────────────────────────────────────────
+  const [students, setStudents] = useState<Student[]>([
+    { id: 1014, name: "Aarav Sharma", roll: "BCA-301", batch: "BCA 3rd Sem", status: "Present" },
+    { id: 1022, name: "Anjali KC", roll: "BCA-306", batch: "BCA 3rd Sem", status: "Present" },
+    { id: 1053, name: "Bikash Gurung", roll: "BIT-301", batch: "BIT 5th Sem", status: "Present" },
+    { id: 1094, name: "Dinesh Thapa", roll: "CST-307", batch: "CSIT 3rd Sem", status: "Present" },
+    { id: 1102, name: "Kiran Shrestha", roll: "BCA-102", batch: "BCA 1st Sem", status: "Present" },
+    { id: 1115, name: "Kiran Shoki", roll: "BCA-109", batch: "BCA 1st Sem", status: "Present" },
+    { id: 1125, name: "Manisha Rai", roll: "BCA-308", batch: "BCA 3rd Sem", status: "Present" },
+    { id: 1141, name: "Niranjan Thapa", roll: "BCA-101", batch: "BCA 1st Sem", status: "Present" },
+    { id: 1168, name: "Priya Tamang", roll: "CST-301", batch: "CSIT 3rd Sem", status: "Present" },
+    { id: 1189, name: "Raju Shrestha", roll: "BCA-305", batch: "BCA 3rd Sem", status: "Present" },
+    { id: 1201, name: "Ritu Karki", roll: "CST-310", batch: "CSIT 3rd Sem", status: "Present" },
+    { id: 1224, name: "Sita Adhikari", roll: "BCA-304", batch: "BCA 3rd Sem", status: "Present" },
+    { id: 1259, name: "Suraj Basnet", roll: "BIT-309", batch: "BIT 5th Sem", status: "Present" },
+  ]);
 
-  const addStudent = (data: Omit<Student, "id" | "roll">) => {
-    const classStudents = students.filter((s) => s.classId === data.classId);
-    const newStudent: Student = {
-      id: Date.now(),
-      roll: classStudents.length + 1,
-      ...data,
-    };
-    setStudents((prev) => [...prev, newStudent]);
+  const submissions: Submission[] = [];
+
+  const [classes] = useState<ClassSchedule[]>([
+    { id: 1, subject: "Data Structures", batch: "BCA 3rd Sem", room: "Room B1-205", time: "08:00 AM", status: "done" },
+    { id: 2, subject: "DBMS", batch: "CSIT 3rd Sem", room: "Room A2-101", time: "10:00 AM", status: "ongoing" },
+    { id: 3, subject: "Algorithms", batch: "BIT 5th Sem", room: "Room C3-302", time: "01:00 PM", status: "upcoming" },
+    { id: 4, subject: "Advanced Programming", batch: "BCA 1st Sem", room: "Lab-04", time: "03:00 PM", status: "upcoming" },
+  ]);
+
+  const ungradedCount = submissions.filter((s) => s.status !== "Graded").length;
+
+  const updateAttendance = (studentId: number, status: "Present" | "Absent" | "Late" | "Leave") => {
+    setStudents((prev) => prev.map((s) => (s.id === studentId ? { ...s, status } : s)));
   };
 
-  const deleteStudent = (id: number) => {
-    setStudents((prev) => prev.filter((s) => s.id !== id));
+  const addAssignment = (newAsg: Omit<Assignment, "id" | "submissions" | "total" | "status">) => {
+    setAssignments((prev) => [
+      ...prev,
+      { ...newAsg, id: Date.now(), submissions: 0, total: 22, status: "Active" },
+    ]);
   };
-
-  const updateAttendance = (id: number, status: Student["status"]) => {
-    setStudents((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status } : s))
-    );
-  };
-
-  // ── Assignment actions ─────────────────────────────────────────────────────
-
-  const addAssignment = (data: Omit<Assignment, "id" | "status">) => {
-    const newAssignment: Assignment = {
-      id: Date.now(),
-      ...data,
-      status: "Active",
-    };
-    setAssignments((prev) => [newAssignment, ...prev]);
-  };
-
-  const deleteAssignment = (id: number) => {
-    setAssignments((prev) => prev.filter((a) => a.id !== id));
-  };
-
-  // ── Derived ────────────────────────────────────────────────────────────────
-
-  const totalStudents = students.length;
-
-  const getStudentsByClass = (classId: string) =>
-    students.filter((s) => s.classId === classId);
 
   return (
     <DataStoreContext.Provider
       value={{
-        classes,
-        students,
+        totalStudents: students.length,
         assignments,
-        addStudent,
-        deleteStudent,
+        submissions,
+        students,
+        classes,
+        ungradedCount,
         updateAttendance,
         addAssignment,
-        deleteAssignment,
-        totalStudents,
-        getStudentsByClass,
       }}
     >
       {children}
@@ -146,10 +109,8 @@ export const DataStoreProvider = ({ children }: { children: ReactNode }) => {
   );
 };
 
-// ─── HOOK ─────────────────────────────────────────────────────────────────────
-
-export const useDataStore = (): DataStoreContextType => {
-  const ctx = useContext(DataStoreContext);
-  if (!ctx) throw new Error("useDataStore must be used inside DataStoreProvider");
-  return ctx;
+export const useDataStore = () => {
+  const context = useContext(DataStoreContext);
+  if (!context) throw new Error("useDataStore must be used inside DataStoreProvider");
+  return context;
 };

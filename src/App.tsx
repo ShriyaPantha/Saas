@@ -1,53 +1,48 @@
-// src/App.tsx
-
-import {  Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { DataStoreProvider } from "./pages/Dashboard/TeacherDashboard/DataStore";
-// import { Layout } from "lucide-react";
-// import TeacherLayout from "./layouts/TeacherLayout
-import TeacherDashboard from "./pages/Dashboard/TeacherDashboard/Profile";
+// import { UserProvider } from "./context/UserContext"; // Ensure this import path is correct
+import TeacherLayout from "./Layouts/TeacherLayout";
+import TeacherDashboard from "./pages/Dashboard/TeacherDashboard/TeacherDashboard";
 import Students from "./pages/Dashboard/TeacherDashboard/Student";
 import Attendance from "./pages/Dashboard/TeacherDashboard/Attendance";
 import ClassAttendance from "./pages/Dashboard/TeacherDashboard/ClassAttendance";
 import Assignments from "./pages/Dashboard/TeacherDashboard/Assignments";
 import Salary from "./pages/Dashboard/TeacherDashboard/Salary";
 import ClassStudentList from "./pages/Dashboard/TeacherDashboard/ClassStudentslist";
-import TeacherLayout from "./Layouts/TeacherLayout";
-// import { DataStoreProvider } from "./context/dataStore";
-// import Layout from "./components/Layout";
-
-// import TeacherDashboard from "./pages/teacher/TeacherDashboard";
-// import Students         from "./pages/teacher/Students";
-// import ClassStudentList from "./pages/teacher/ClassStudentList";
-// import Attendance       from "./pages/teacher/Attendance";
-// import ClassAttendance  from "./pages/teacher/ClassAttendance";
-// import Assignments      from "./pages/teacher/Assignments";
-// import Salary           from "./pages/teacher/Salary";
+import Profile from "./pages/Dashboard/TeacherDashboard/Profile";
+import LeaveManagement from "./pages/Dashboard/TeacherDashboard/LeaveManagement";
+import Timetable from "./pages/Dashboard/TeacherDashboard/TimeTable";
+import ExamsAndMarks from "./pages/Dashboard/TeacherDashboard/Exams";
+import Settings from "./pages/Dashboard/TeacherDashboard/Settings";
+// import { UserProvider } from "./pages/Dashboard/TeacherDashboard/UserContext";
 
 const App = () => {
   return (
     <DataStoreProvider>
-      {/* <BrowserRouter> */}
+      {/* UserProvider MUST wrap the Routes for useUser() to work */}
+      {/* <UserProvider> */}
         <Routes>
-
-          {/* Redirect root → dashboard */}
           <Route path="/" element={<Navigate to="/teacher/dashboard" replace />} />
 
-          {/* All teacher pages share the Layout (sidebar + navbar) */}
+          {/* Layout Wrapper */}
           <Route path="/teacher" element={<TeacherLayout />}>
-            <Route path="dashboard"              element={<TeacherDashboard />} />
-            <Route path="students"               element={<Students />} />
-            <Route path="students/:classId"      element={<ClassStudentList />} />
-            <Route path="attendance"             element={<Attendance />} />
-            <Route path="attendance/:classId"    element={<ClassAttendance />} />
-            <Route path="assignments"            element={<Assignments />} />
-            <Route path="salary"                 element={<Salary />} />
+            <Route path="dashboard" element={<TeacherDashboard />} />
+            <Route path="students" element={<Students />} />
+            <Route path="students/:classId" element={<ClassStudentList />} />
+            <Route path="attendance" element={<Attendance />} />
+            <Route path="attendance/:classId" element={<ClassAttendance />} />
+            <Route path="assignments" element={<Assignments />} />
+            <Route path="salary" element={<Salary />} />
+            <Route path="Profile" element={<Profile />} />
+            <Route path="LeaveManagement" element={<LeaveManagement />} />
+            <Route path="TimeTable" element={<Timetable />} />
+            <Route path="Settings" element={<Settings />} />
+            <Route path="Exams" element={<ExamsAndMarks />} />
           </Route>
 
-          {/* Catch-all */}
           <Route path="*" element={<Navigate to="/teacher/dashboard" replace />} />
-
         </Routes>
-      {/* </BrowserRouter> */}
+      {/* </UserProvider> */}
     </DataStoreProvider>
   );
 };

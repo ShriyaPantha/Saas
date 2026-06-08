@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  FaBell, FaEnvelope, FaSearch, FaTimes,
+  FaBell, FaSearch, FaTimes,
   FaChevronDown, FaSignOutAlt, FaUserCircle,
   FaCog, FaShieldAlt, FaCheckCircle,
 } from "react-icons/fa";
@@ -26,18 +26,24 @@ type Teacher = {
   initials: string;
 };
 
+interface TeacherNavbarProps {
+  onMenuToggle?: () => void;
+  searchValue?: string;
+  onSearchChange?: (val: string) => void;
+}
+
 // ─── MOCK DATA ────────────────────────────────────────────────────────────────
 
 const mockTeacher: Teacher = {
   name: "Roshan Shrestha",
-  role: "Mathematics Teacher",
+  role: "Computer Science Teacher",
   email: "roshan@edusmart.edu.np",
   initials: "RS",
 };
 
 const mockNotifications: Notification[] = [
   { id: 1, title: "New Assignment Submitted", message: "18 students submitted DBMS assignment", time: "2 min ago",  read: false, type: "assignment" },
-  { id: 2, title: "Attendance Alert",         message: "Grade 10B attendance below 80% today",  time: "1 hr ago",  read: false, type: "attendance" },
+  { id: 2, title: "Attendance Alert",          message: "Grade 10B attendance below 80% today",  time: "1 hr ago",  read: false, type: "attendance" },
   { id: 3, title: "Exam Schedule Updated",    message: "Final exam rescheduled to June 20",     time: "3 hrs ago", read: false, type: "exam"       },
   { id: 4, title: "Notice from Principal",    message: "Faculty meeting on June 8 at 11 AM",    time: "1 day ago", read: true,  type: "notice"     },
   { id: 5, title: "Assignment Deadline",      message: "Data Structures assignment due tomorrow", time: "2 days ago", read: true, type: "assignment" },
@@ -65,7 +71,7 @@ const notifIcon = (type: Notification["type"]) => {
 
 // ─── COMPONENT ────────────────────────────────────────────────────────────────
 
-const TeacherNavbar = () => {
+const TeacherNavbar = ({ onMenuToggle, searchValue = "", onSearchChange }: TeacherNavbarProps) => {
   const navigate = useNavigate();
 
   // UI state
@@ -73,7 +79,7 @@ const TeacherNavbar = () => {
   const [profileOpen,       setProfileOpen]        = useState(false);
   const [notifOpen,         setNotifOpen]          = useState(false);
   const [loginModalOpen,    setLoginModalOpen]      = useState(false);
-  const [isLoggedIn,        setIsLoggedIn]          = useState(true);
+  const [isLoggedIn,         setIsLoggedIn]          = useState(true);
 
   // Login form
   const [loginForm, setLoginForm] = useState({ email: "", password: "" });
@@ -106,7 +112,6 @@ const TeacherNavbar = () => {
       return;
     }
     setLoginLoading(true);
-    // Simulate API call
     await new Promise((r) => setTimeout(r, 1000));
     if (loginForm.email === "roshan@edusmart.edu.np" && loginForm.password === "teacher123") {
       setIsLoggedIn(true);
@@ -124,8 +129,6 @@ const TeacherNavbar = () => {
     setLoginModalOpen(true);
   };
 
-  // ── Notification handlers ─────────────────────────────────────────────────
-
   const markAllRead = () =>
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
 
@@ -134,52 +137,58 @@ const TeacherNavbar = () => {
       prev.map((n) => (n.id === id ? { ...n, read: true } : n))
     );
 
-  // ─────────────────────────────────────────────────────────────────────────
-
   return (
     <>
-      {/* ── NAVBAR ───────────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm px-4 md:px-6 h-16 flex items-center justify-between gap-4">
+      {/* Header Bar */}
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm px-4 md:px-6 h-16 flex items-center justify-between gap-4 w-full">
+        
+        {/* Responsive Hamburger Toggle Button - 3 Horizontal Lines */}
+        <button
+          onClick={onMenuToggle}
+          type="button"
+          aria-label="Toggle Navigation Menu"
+          className="lg:hidden p-2 rounded-xl hover:bg-slate-100 text-slate-600 flex flex-col gap-1 w-9 h-9 items-center justify-center shrink-0 transition-colors"
+        >
+          <span className="w-5 h-0.5 bg-slate-600 rounded-full transition-transform"></span>
+          <span className="w-5 h-0.5 bg-slate-600 rounded-full transition-opacity"></span>
+          <span className="w-5 h-0.5 bg-slate-600 rounded-full transition-transform"></span>
+        </button>
 
-        {/* Desktop Search */}
+        {/* Desktop View Search Bar Box Layout Panel */}
         <div className="hidden lg:flex items-center bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 w-full max-w-md transition-all focus-within:bg-white focus-within:border-violet-500 focus-within:ring-4 focus-within:ring-violet-500/10">
           <FaSearch className="text-slate-400 text-sm shrink-0" />
           <input
             type="text"
+            value={searchValue}
+            onChange={(e) => onSearchChange?.(e.target.value)}
             placeholder="Search students, classes, assignments..."
             className="bg-transparent outline-none ml-3 w-full text-sm text-slate-700 placeholder:text-slate-400"
           />
         </div>
 
-        {/* Mobile brand */}
-        <div className="lg:hidden">
-          <h1 className="font-bold text-slate-800 text-lg">Teacher Portal</h1>
+        {/* Small screen Portal Text Branding Header Node */}
+        <div className="lg:hidden block mr-auto">
+          <h1 className="font-bold text-slate-800 text-base md:text-lg truncate">Teacher Portal</h1>
         </div>
 
-        {/* Right actions */}
-        <div className="flex items-center gap-1 sm:gap-2">
+        {/* Action Options Area Shell Wrapper */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
 
-          {/* Mobile search btn */}
+          {/* Search Trigger Button Container on Mobile */}
           <button
             onClick={() => setMobileSearchOpen(true)}
-            className="lg:hidden p-2 rounded-xl hover:bg-slate-100 text-slate-600"
+            className="lg:hidden p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition-colors"
           >
-            <FaSearch />
+            <FaSearch size={16} />
           </button>
 
-          {/* Messages */}
-          <button className="relative p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition">
-            <FaEnvelope className="text-lg" />
-            <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-bold">2</span>
-          </button>
-
-          {/* ── Notifications dropdown ─────────────────────────────────── */}
+          {/* Notifications Dropdown element box wrap */}
           <div className="relative" ref={notifRef}>
             <button
               onClick={() => { setNotifOpen((v) => !v); setProfileOpen(false); }}
-              className="relative p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition"
+              className="relative p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition-colors"
             >
-              <FaBell className="text-lg" />
+              <FaBell className="text-base sm:text-lg" />
               {unreadCount > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 bg-emerald-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
                   {unreadCount}
@@ -187,11 +196,9 @@ const TeacherNavbar = () => {
               )}
             </button>
 
-            {/* Notifications panel */}
+            {/* Notifications Menu Options Panel Overlay dropdown view element */}
             {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50">
-
-                {/* Header */}
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                 <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50">
                   <div className="flex items-center gap-2">
                     <FaBell className="text-violet-600 text-sm" />
@@ -212,7 +219,6 @@ const TeacherNavbar = () => {
                   )}
                 </div>
 
-                {/* List */}
                 <div className="max-h-80 overflow-y-auto divide-y divide-slate-50">
                   {notifications.map((n) => (
                     <div
@@ -248,88 +254,84 @@ const TeacherNavbar = () => {
 
           <div className="hidden sm:block h-6 w-px bg-slate-200" />
 
-          {/* ── Profile dropdown ──────────────────────────────────────── */}
+          {/* User Profile dropdown frame controls */}
           <div className="relative" ref={profileRef}>
             <button
               onClick={() => { setProfileOpen((v) => !v); setNotifOpen(false); }}
-              className="flex items-center gap-2 hover:bg-slate-100 rounded-xl px-2 py-1.5 transition"
+              className="flex items-center gap-2 hover:bg-slate-100 rounded-xl px-1.5 sm:px-2 py-1.5 transition-colors"
             >
               {isLoggedIn ? (
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-md">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs sm:text-sm shadow-md shrink-0">
                   {mockTeacher.initials}
                 </div>
               ) : (
-                <div className="w-9 h-9 rounded-xl bg-slate-200 text-slate-500 flex items-center justify-center">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
                   <FaUserCircle size={18} />
                 </div>
               )}
 
-              <div className="hidden md:block text-left">
-                <p className="text-sm font-semibold text-slate-800 leading-tight">
+              <div className="hidden md:block text-left min-w-0">
+                <p className="text-sm font-semibold text-slate-800 leading-tight truncate">
                   {isLoggedIn ? mockTeacher.name : "Guest"}
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 truncate">
                   {isLoggedIn ? mockTeacher.role : "Not logged in"}
                 </p>
               </div>
-              <FaChevronDown className={`hidden md:block text-xs text-slate-400 transition-transform ${profileOpen ? "rotate-180" : ""}`} />
+              <FaChevronDown className={`hidden md:block text-xs text-slate-400 transition-transform duration-200 ${profileOpen ? "rotate-180" : ""}`} />
             </button>
 
-            {/* Profile panel */}
+            {/* Profile Menu Dropdown Overlay Pane Elements */}
             {profileOpen && (
-              <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50">
-
+              <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                 {isLoggedIn ? (
                   <>
-                    {/* Teacher info */}
                     <div className="px-4 py-4 bg-gradient-to-br from-violet-600 to-indigo-600 text-white">
                       <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center font-bold text-lg">
+                        <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center font-bold text-base shrink-0">
                           {mockTeacher.initials}
                         </div>
-                        <div>
-                          <p className="font-semibold text-sm">{mockTeacher.name}</p>
-                          <p className="text-xs opacity-80">{mockTeacher.role}</p>
-                          <p className="text-xs opacity-60 mt-0.5">{mockTeacher.email}</p>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm truncate">{mockTeacher.name}</p>
+                          <p className="text-xs opacity-85 truncate">{mockTeacher.role}</p>
+                          <p className="text-xs opacity-60 mt-0.5 truncate">{mockTeacher.email}</p>
                         </div>
                       </div>
                     </div>
 
-                    {/* Menu items */}
-                    <div className="py-2">
+                    <div className="py-1.5">
                       <button
-                        onClick={() => { navigate("/teacher/dashboard"); setProfileOpen(false); }}
-                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition text-left"
+                        onClick={() => { navigate("/teacher/profile"); setProfileOpen(false); }}
+                        className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition text-left"
                       >
                         <FaUserCircle className="text-slate-400" /> My Profile
                       </button>
                       <button
-                        onClick={() => setProfileOpen(false)}
-                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition text-left"
+                        onClick={() => { navigate("/teacher/settings"); setProfileOpen(false); }}
+                        className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition text-left"
                       >
                         <FaCog className="text-slate-400" /> Settings
                       </button>
                       <button
                         onClick={() => setProfileOpen(false)}
-                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition text-left"
+                        className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition text-left"
                       >
                         <FaShieldAlt className="text-slate-400" /> Change Password
                       </button>
                     </div>
 
-                    <div className="border-t border-slate-100 py-2">
+                    <div className="border-t border-slate-100 py-1.5">
                       <button
                         onClick={handleLogout}
-                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition text-left font-medium"
+                        className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition text-left font-medium"
                       >
                         <FaSignOutAlt /> Sign Out
                       </button>
                     </div>
                   </>
                 ) : (
-                  /* Not logged in state */
                   <div className="py-2">
-                    <div className="px-4 py-3 text-center border-b border-slate-100">
+                    <div className="px-4 py-4 text-center border-b border-slate-100">
                       <FaUserCircle className="text-4xl text-slate-300 mx-auto mb-2" />
                       <p className="text-sm text-slate-500">You are not logged in</p>
                     </div>
@@ -347,43 +349,45 @@ const TeacherNavbar = () => {
         </div>
       </header>
 
-      {/* ── MOBILE SEARCH OVERLAY ─────────────────────────────────────────── */}
+      {/* ── RESPONSIVE FULL SCREEN MOBILE SEARCH MODAL OVERLAY ── */}
       {mobileSearchOpen && (
-        <div className="fixed inset-0 bg-white z-50 p-4 lg:hidden flex flex-col">
-          <div className="flex items-center gap-3">
-            <div className="flex-1 flex items-center bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
-              <FaSearch className="text-slate-400 shrink-0" />
+        <div className="fixed inset-0 bg-white z-50 p-4 lg:hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="flex-1 flex items-center bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5">
+              <FaSearch className="text-slate-400 shrink-0 text-sm" />
               <input
                 type="text"
                 autoFocus
+                value={searchValue}
+                onChange={(e) => onSearchChange?.(e.target.value)}
                 placeholder="Search students, classes, assignments..."
-                className="bg-transparent outline-none ml-3 w-full text-sm"
+                className="bg-transparent outline-none ml-3 w-full text-sm text-slate-700"
               />
             </div>
             <button
               onClick={() => setMobileSearchOpen(false)}
-              className="p-3 bg-slate-100 rounded-xl"
+              className="p-3 bg-slate-100 rounded-xl text-slate-600 hover:bg-slate-200 transition-colors"
             >
-              <FaTimes />
+              <FaTimes size={14} />
             </button>
           </div>
 
-          <div className="mt-8">
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Quick Links</h3>
+          <div className="mt-6 overflow-y-auto flex-1">
+            <h3 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Quick Links</h3>
             <div className="space-y-1">
               {[
                 { label: "Attendance Management", path: "/teacher/attendance" },
-                { label: "Assignments",           path: "/teacher/assignments" },
-                { label: "Students List",         path: "/teacher/students"   },
-                { label: "Salary",                path: "/teacher/salary"     },
+                { label: "Assignments Dashboard",  path: "/teacher/assignments" },
+                { label: "Students List Directory",path: "/teacher/students"   },
+                { label: "Salary Details",         path: "/teacher/salary"     },
               ].map((item) => (
                 <button
                   key={item.label}
                   onClick={() => { navigate(item.path); setMobileSearchOpen(false); }}
                   className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 cursor-pointer transition text-left"
                 >
-                  <span className="w-2 h-2 rounded-full bg-violet-500 shrink-0" />
-                  <span className="text-sm text-slate-700">{item.label}</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-violet-500 shrink-0" />
+                  <span className="text-sm text-slate-700 font-medium">{item.label}</span>
                 </button>
               ))}
             </div>
@@ -391,29 +395,25 @@ const TeacherNavbar = () => {
         </div>
       )}
 
-      {/* ── LOGIN MODAL ───────────────────────────────────────────────────── */}
+      {/* ── SIGN-IN ENTRY SCREEN BOX MODAL POPUP ────────────────────────── */}
       {loginModalOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
-
-            {/* Modal header */}
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="bg-gradient-to-br from-violet-600 to-indigo-600 px-6 py-6 text-white text-center relative">
               <button
                 onClick={() => setLoginModalOpen(false)}
-                className="absolute top-3 right-3 p-1.5 rounded-lg hover:bg-white/20 transition"
+                className="absolute top-3 right-3 p-1.5 rounded-lg hover:bg-white/20 transition-colors"
               >
-                <FaTimes size={13} />
+                <FaTimes size={12} />
               </button>
-              <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl font-bold">
+              <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-2 text-lg font-bold shadow-inner">
                 RS
               </div>
-              <h2 className="text-lg font-bold">Welcome Back</h2>
-              <p className="text-xs opacity-75 mt-1">Sign in to EduSmart Teacher Portal</p>
+              <h2 className="text-base sm:text-lg font-bold">Welcome Back</h2>
+              <p className="text-[11px] opacity-75 mt-0.5">Sign in to EduSmart Teacher Portal</p>
             </div>
 
-            {/* Form */}
-            <div className="px-6 py-6 space-y-4">
-
+            <div className="px-6 py-5 space-y-3.5">
               {loginError && (
                 <div className="bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2 rounded-lg">
                   {loginError}
@@ -421,52 +421,44 @@ const TeacherNavbar = () => {
               )}
 
               <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1.5">Email Address</label>
+                <label className="text-xs font-semibold text-slate-600 block mb-1">Email Address</label>
                 <input
                   type="email"
                   placeholder="roshan@edusmart.edu.np"
                   value={loginForm.email}
                   onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent"
+                  className="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1.5">Password</label>
+                <label className="text-xs font-semibold text-slate-600 block mb-1">Password</label>
                 <input
                   type="password"
                   placeholder="••••••••"
                   value={loginForm.password}
                   onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
                   onKeyDown={(e) => e.key === "Enter" && handleLogin()}
-                  className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent"
+                  className="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent"
                 />
               </div>
 
-              <div className="flex items-center justify-between text-xs">
-                <label className="flex items-center gap-2 text-slate-600 cursor-pointer">
-                  <input type="checkbox" className="rounded" /> Remember me
+              <div className="flex items-center justify-between text-xs pt-0.5">
+                <label className="flex items-center gap-2 text-slate-600 cursor-pointer user-select-none">
+                  <input type="checkbox" className="rounded text-violet-600 focus:ring-violet-400" /> Remember me
                 </label>
-                <button className="text-violet-600 hover:underline">Forgot password?</button>
+                <button className="text-violet-600 hover:underline bg-transparent border-none p-0 cursor-pointer">Forgot password?</button>
               </div>
 
               <button
                 onClick={handleLogin}
                 disabled={loginLoading}
-                className="w-full bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white py-2.5 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2"
+                className="w-full bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white py-2 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 mt-2 shadow-md shadow-violet-600/10"
               >
-                {loginLoading ? (
-                  <>
-                    <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                    </svg>
-                    Signing in...
-                  </>
-                ) : "Sign In"}
+                {loginLoading ? "Signing in..." : "Sign In"}
               </button>
 
-              <p className="text-center text-[11px] text-slate-400">
+              <p className="text-center text-[10px] text-slate-400">
                 Demo: roshan@edusmart.edu.np / teacher123
               </p>
             </div>
