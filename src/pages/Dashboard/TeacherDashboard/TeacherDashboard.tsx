@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import {
-  Calendar, GraduationCap, ClipboardCheck, FileText,
-  Bell, Users, BookOpen, Clock, ChevronRight, CheckCircle, AlertCircle, Award
+   GraduationCap, ClipboardCheck, 
+  Bell, Users, BookOpen, Clock, ChevronRight, AlertCircle, Award
 } from "lucide-react";
 import {
   ResponsiveContainer, PieChart, Pie, Cell, Tooltip,

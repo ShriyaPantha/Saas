@@ -1,15 +1,23 @@
 import { useLocation } from "react-router-dom";
+import { useMemo } from "react";
 import { useDataStore } from "./DataStore";
 
 const Submissions = () => {
   const { submissions, updateSubmissionStatus } = useDataStore();
+  const location = useLocation();
 
-  const query = new URLSearchParams(useLocation().search);
-  const assignmentId = query.get("assignment");
+  // safer parsing
+  const assignmentId = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    const id = params.get("assignment");
+    return id ? Number(id) : null;
+  }, [location.search]);
 
-  const filtered = assignmentId
-    ? submissions.filter((s) => s.assignmentId === Number(assignmentId))
-    : submissions;
+  const filtered = useMemo(() => {
+    return assignmentId
+      ? submissions.filter((s) => s.assignmentId === assignmentId)
+      : submissions;
+  }, [submissions, assignmentId]);
 
   return (
     <div className="p-4 md:p-6 space-y-4">
@@ -26,7 +34,9 @@ const Submissions = () => {
           <div key={s.id} className="bg-white border rounded-xl p-4">
             <div className="flex justify-between">
               <h2 className="font-semibold">{s.studentName}</h2>
-              <span className="text-xs text-slate-500">{s.submittedAt}</span>
+              <span className="text-xs text-slate-500">
+                {s.submittedAt}
+              </span>
             </div>
 
             <p className="text-sm text-slate-600 mt-2">{s.text}</p>

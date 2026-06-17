@@ -1,11 +1,12 @@
 // src/components/Teacher/TeacherNavbar/TeacherNavbar.tsx
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FaBell, FaSearch, FaTimes,
   FaChevronDown, FaSignOutAlt, FaUserCircle,
   FaCog, FaShieldAlt, FaCheckCircle,
+  FaUserGraduate, FaChalkboardTeacher, FaClipboardList, FaFileAlt,
 } from "react-icons/fa";
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
@@ -24,6 +25,15 @@ type Teacher = {
   role: string;
   email: string;
   initials: string;
+};
+
+type SearchResult = {
+  id: string;
+  category: "student" | "class" | "assignment" | "exam";
+  title: string;
+  subtitle: string;
+  meta: string;
+  path: string;
 };
 
 interface TeacherNavbarProps {
@@ -49,6 +59,24 @@ const mockNotifications: Notification[] = [
   { id: 5, title: "Assignment Deadline",      message: "Data Structures assignment due tomorrow", time: "2 days ago", read: true, type: "assignment" },
 ];
 
+const allSearchData: SearchResult[] = [
+  { id: "STU-1001", category: "student",    title: "Aarav Gurung",                subtitle: "Grade 10B · Roll No. 12",      meta: "ID: 1001 · Active",      path: "/teacher/students/1001"    },
+  { id: "STU-1002", category: "student",    title: "Sneha Maharjan",              subtitle: "Grade 10B · Roll No. 7",       meta: "ID: 1002 · Active",      path: "/teacher/students/1002"    },
+  { id: "STU-1003", category: "student",    title: "Bibek Lama",                  subtitle: "Grade 9A · Roll No. 21",       meta: "ID: 1003 · Active",      path: "/teacher/students/1003"    },
+  { id: "STU-1004", category: "student",    title: "Kriti Adhikari",              subtitle: "Grade 9A · Roll No. 3",        meta: "ID: 1004 · Low Attendance", path: "/teacher/students/1004"  },
+  { id: "STU-1005", category: "student",    title: "Prakash Tamang",              subtitle: "Grade 10B · Roll No. 18",      meta: "ID: 1005 · Active",      path: "/teacher/students/1005"    },
+  { id: "CLS-2001", category: "class",      title: "Grade 10B — Computer Science",subtitle: "32 students · Room 204",       meta: "ID: 2001",                path: "/teacher/classes/2001"     },
+  { id: "CLS-2002", category: "class",      title: "Grade 9A — Computer Science", subtitle: "28 students · Room 110",       meta: "ID: 2002",                path: "/teacher/classes/2002"     },
+  { id: "CLS-2003", category: "class",      title: "Grade 11C — Data Structures", subtitle: "24 students · Room 301",       meta: "ID: 2003",                path: "/teacher/classes/2003"     },
+  { id: "ASG-3001", category: "assignment", title: "DBMS Assignment 3",           subtitle: "Grade 10B · Due Jun 18",       meta: "ASG: 3001 · 18/32 submitted", path: "/teacher/assignments/3001" },
+  { id: "ASG-3002", category: "assignment", title: "Data Structures Lab Report",  subtitle: "Grade 11C · Due Jun 19",       meta: "ASG: 3002 · 10/24 submitted", path: "/teacher/assignments/3002" },
+  { id: "ASG-3003", category: "assignment", title: "Networking Basics Quiz",      subtitle: "Grade 9A · Due Jun 21",        meta: "ASG: 3003 · 5/28 submitted",  path: "/teacher/assignments/3003" },
+  { id: "EXM-4001", category: "exam",       title: "Final Examination — CS",      subtitle: "Grade 10B · Jun 20",           meta: "EXM: 4001",                path: "/teacher/exams/4001"       },
+  { id: "EXM-4002", category: "exam",       title: "Mid-Term — Data Structures",  subtitle: "Grade 11C · Jun 25",           meta: "EXM: 4002",                path: "/teacher/exams/4002"       },
+];
+
+const CATEGORY_ORDER: SearchResult["category"][] = ["student", "class", "assignment", "exam"];
+
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
 
 const notifColor = (type: Notification["type"]) => {
@@ -69,10 +97,59 @@ const notifIcon = (type: Notification["type"]) => {
   }
 };
 
+const catIcon = (cat: SearchResult["category"]) => {
+  switch (cat) {
+    case "student":    return <FaUserGraduate     size={11} />;
+    case "class":       return <FaChalkboardTeacher size={11} />;
+    case "assignment": return <FaClipboardList    size={11} />;
+    case "exam":        return <FaFileAlt          size={11} />;
+  }
+};
+
+const catLabel = (cat: SearchResult["category"]) => {
+  switch (cat) {
+    case "student":    return "Students";
+    case "class":       return "Classes";
+    case "assignment": return "Assignments";
+    case "exam":        return "Exams";
+  }
+};
+
+const catBadge = (cat: SearchResult["category"]) => {
+  switch (cat) {
+    case "student":    return "bg-violet-50 text-violet-700 border border-violet-100";
+    case "class":       return "bg-blue-50 text-blue-700 border border-blue-100";
+    case "assignment": return "bg-emerald-50 text-emerald-700 border border-emerald-100";
+    case "exam":        return "bg-amber-50 text-amber-700 border border-amber-100";
+  }
+};
+
+// Highlight matched text
+const Highlight = ({ text, query }: { text: string; query: string }) => {
+  if (!query.trim()) return <>{text}</>;
+  const i = text.toLowerCase().indexOf(query.toLowerCase().trim());
+  if (i === -1) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, i)}
+      <mark className="bg-violet-100 text-violet-700 rounded not-italic font-semibold px-0.5">
+        {text.slice(i, i + query.trim().length)}
+      </mark>
+      {text.slice(i + query.trim().length)}
+    </>
+  );
+};
+
 // ─── COMPONENT ────────────────────────────────────────────────────────────────
 
-const TeacherNavbar = ({ onMenuToggle, searchValue = "", onSearchChange }: TeacherNavbarProps) => {
+const TeacherNavbar = ({ onMenuToggle, searchValue, onSearchChange }: TeacherNavbarProps) => {
   const navigate = useNavigate();
+
+  // Search — internal fallback state if parent doesn't control it
+  const [internalQuery, setInternalQuery] = useState("");
+  const query = searchValue !== undefined ? searchValue : internalQuery;
+  const [searchFocused, setSearchFocused] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
 
   // UI state
   const [mobileSearchOpen,  setMobileSearchOpen]  = useState(false);
@@ -94,10 +171,45 @@ const TeacherNavbar = ({ onMenuToggle, searchValue = "", onSearchChange }: Teach
   const profileRef = useRef<HTMLDivElement>(null);
   const notifRef   = useRef<HTMLDivElement>(null);
 
+  // ── Search results (computed) ─────────────────────────────────────────────
+  const searchResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return allSearchData.filter(
+      (r) =>
+        r.title.toLowerCase().includes(q) ||
+        r.subtitle.toLowerCase().includes(q) ||
+        r.meta.toLowerCase().includes(q) ||
+        r.id.toLowerCase().includes(q)
+    );
+  }, [query]);
+
+  const grouped = useMemo(() => {
+    const map: Partial<Record<SearchResult["category"], SearchResult[]>> = {};
+    searchResults.forEach((r) => {
+      (map[r.category] ??= []).push(r);
+    });
+    return map;
+  }, [searchResults]);
+
+  const showDropdown = searchFocused && query.trim().length > 0;
+
+  const handleQueryChange = (val: string) => {
+    setInternalQuery(val);
+    onSearchChange?.(val);
+  };
+
+  const handleResultClick = (path: string) => {
+    navigate(path);
+    handleQueryChange("");
+    setSearchFocused(false);
+  };
+
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false);
       if (notifRef.current   && !notifRef.current.contains(e.target as Node))   setNotifOpen(false);
+      if (searchRef.current  && !searchRef.current.contains(e.target as Node))  setSearchFocused(false);
     };
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
@@ -155,15 +267,93 @@ const TeacherNavbar = ({ onMenuToggle, searchValue = "", onSearchChange }: Teach
         </button>
 
         {/* Desktop View Search Bar Box Layout Panel */}
-        <div className="hidden lg:flex items-center bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 w-full max-w-md transition-all focus-within:bg-white focus-within:border-violet-500 focus-within:ring-4 focus-within:ring-violet-500/10">
-          <FaSearch className="text-slate-400 text-sm shrink-0" />
-          <input
-            type="text"
-            value={searchValue}
-            onChange={(e) => onSearchChange?.(e.target.value)}
-            placeholder="Search students, classes, assignments..."
-            className="bg-transparent outline-none ml-3 w-full text-sm text-slate-700 placeholder:text-slate-400"
-          />
+        <div className="hidden lg:block relative flex-1 max-w-md" ref={searchRef}>
+          <div className={`flex items-center bg-slate-50 border rounded-xl px-4 py-2 transition-all ${searchFocused ? "bg-white border-violet-500 ring-4 ring-violet-500/10" : "border-slate-200"}`}>
+            <FaSearch className="text-slate-400 text-sm shrink-0" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => handleQueryChange(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onKeyDown={(e) => e.key === "Escape" && setSearchFocused(false)}
+              placeholder="Search students, classes, assignments..."
+              className="bg-transparent outline-none ml-3 w-full text-sm text-slate-700 placeholder:text-slate-400"
+            />
+            {query && (
+              <button
+                onMouseDown={(e) => { e.preventDefault(); handleQueryChange(""); }}
+                className="ml-2 text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <FaTimes size={12} />
+              </button>
+            )}
+          </div>
+
+          {/* ── RESULTS DROPDOWN ────────────────────────────────────────── */}
+          {showDropdown && (
+            <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-100 z-50 overflow-hidden">
+              {searchResults.length === 0 ? (
+                <div className="px-5 py-8 text-center">
+                  <p className="text-2xl mb-2">🔍</p>
+                  <p className="text-sm font-semibold text-slate-700">No results for "{query}"</p>
+                  <p className="text-xs text-slate-400 mt-1">Try a student name, class, or assignment</p>
+                </div>
+              ) : (
+                <>
+                  <div className="px-4 pt-3 pb-1">
+                    <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
+                      {searchResults.length} result{searchResults.length !== 1 ? "s" : ""}
+                    </span>
+                  </div>
+
+                  <div className="max-h-[380px] overflow-y-auto pb-2">
+                    {CATEGORY_ORDER.map((cat) => {
+                      const items = grouped[cat];
+                      if (!items?.length) return null;
+                      return (
+                        <div key={cat}>
+                          <div className="flex items-center gap-2 px-4 py-1.5 mt-1">
+                            <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${catBadge(cat)}`}>
+                              {catIcon(cat)} {catLabel(cat)}
+                            </span>
+                            <span className="flex-1 h-px bg-slate-100" />
+                          </div>
+
+                          {items.map((item) => (
+                            <button
+                              key={item.id}
+                              onMouseDown={() => handleResultClick(item.path)}
+                              className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 transition-colors text-left group"
+                            >
+                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${catBadge(cat)}`}>
+                                {catIcon(cat)}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold text-slate-800 truncate group-hover:text-violet-700 transition-colors">
+                                  <Highlight text={item.title} query={query} />
+                                </p>
+                                <p className="text-xs text-slate-500 truncate">
+                                  <Highlight text={item.subtitle} query={query} />
+                                </p>
+                              </div>
+                              <span className="text-[10px] text-slate-400 font-mono shrink-0">
+                                <Highlight text={item.meta} query={query} />
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="border-t border-slate-100 px-4 py-2 flex items-center justify-between bg-slate-50/60">
+                    <span className="text-[10px] text-slate-400">Click a result to navigate</span>
+                    <span className="text-[10px] text-slate-400">Esc to close</span>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Small screen Portal Text Branding Header Node */}
@@ -196,7 +386,6 @@ const TeacherNavbar = ({ onMenuToggle, searchValue = "", onSearchChange }: Teach
               )}
             </button>
 
-            {/* Notifications Menu Options Panel Overlay dropdown view element */}
             {notifOpen && (
               <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                 <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50">
@@ -353,16 +542,21 @@ const TeacherNavbar = ({ onMenuToggle, searchValue = "", onSearchChange }: Teach
       {mobileSearchOpen && (
         <div className="fixed inset-0 bg-white z-50 p-4 lg:hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
           <div className="flex items-center gap-3 shrink-0">
-            <div className="flex-1 flex items-center bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5">
+            <div className="flex-1 flex items-center bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 gap-3">
               <FaSearch className="text-slate-400 shrink-0 text-sm" />
               <input
                 type="text"
                 autoFocus
-                value={searchValue}
-                onChange={(e) => onSearchChange?.(e.target.value)}
+                value={query}
+                onChange={(e) => handleQueryChange(e.target.value)}
                 placeholder="Search students, classes, assignments..."
-                className="bg-transparent outline-none ml-3 w-full text-sm text-slate-700"
+                className="bg-transparent outline-none w-full text-sm text-slate-700"
               />
+              {query && (
+                <button onClick={() => handleQueryChange("")} className="text-slate-400">
+                  <FaTimes size={12} />
+                </button>
+              )}
             </div>
             <button
               onClick={() => setMobileSearchOpen(false)}
@@ -372,25 +566,73 @@ const TeacherNavbar = ({ onMenuToggle, searchValue = "", onSearchChange }: Teach
             </button>
           </div>
 
-          <div className="mt-6 overflow-y-auto flex-1">
-            <h3 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Quick Links</h3>
-            <div className="space-y-1">
-              {[
-                { label: "Attendance Management", path: "/teacher/attendance" },
-                { label: "Assignments Dashboard",  path: "/teacher/assignments" },
-                { label: "Students List Directory",path: "/teacher/students"   },
-                { label: "Salary Details",         path: "/teacher/salary"     },
-              ].map((item) => (
-                <button
-                  key={item.label}
-                  onClick={() => { navigate(item.path); setMobileSearchOpen(false); }}
-                  className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 cursor-pointer transition text-left"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-violet-500 shrink-0" />
-                  <span className="text-sm text-slate-700 font-medium">{item.label}</span>
-                </button>
-              ))}
-            </div>
+          <div className="mt-4 overflow-y-auto flex-1">
+            {query.trim() === "" ? (
+              <>
+                <h3 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Quick Links</h3>
+                <div className="space-y-1">
+                  {[
+                    { label: "Attendance Management", path: "/teacher/attendance" },
+                    { label: "Assignments Dashboard",  path: "/teacher/assignments" },
+                    { label: "Students List Directory",path: "/teacher/students"   },
+                    { label: "Salary Details",         path: "/teacher/salary"     },
+                  ].map((item) => (
+                    <button
+                      key={item.label}
+                      onClick={() => { navigate(item.path); setMobileSearchOpen(false); }}
+                      className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 cursor-pointer transition text-left"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-violet-500 shrink-0" />
+                      <span className="text-sm text-slate-700 font-medium">{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : searchResults.length === 0 ? (
+              <div className="py-12 text-center">
+                <p className="text-3xl mb-2">🔍</p>
+                <p className="text-sm font-semibold text-slate-700">No results for "{query}"</p>
+                <p className="text-xs text-slate-400 mt-1">Try a student name, class, or assignment</p>
+              </div>
+            ) : (
+              <>
+                <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider mb-3">
+                  {searchResults.length} result{searchResults.length !== 1 ? "s" : ""}
+                </p>
+                {CATEGORY_ORDER.map((cat) => {
+                  const items = grouped[cat];
+                  if (!items?.length) return null;
+                  return (
+                    <div key={cat} className="mb-4">
+                      <div className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full mb-2 ${catBadge(cat)}`}>
+                        {catIcon(cat)} {catLabel(cat)}
+                      </div>
+                      <div className="space-y-1">
+                        {items.map((item) => (
+                          <button
+                            key={item.id}
+                            onClick={() => { handleResultClick(item.path); setMobileSearchOpen(false); }}
+                            className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 transition text-left"
+                          >
+                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${catBadge(cat)}`}>
+                              {catIcon(cat)}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-semibold text-slate-800 truncate">
+                                <Highlight text={item.title} query={query} />
+                              </p>
+                              <p className="text-xs text-slate-500 truncate">
+                                <Highlight text={item.meta} query={query} />
+                              </p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </>
+            )}
           </div>
         </div>
       )}
